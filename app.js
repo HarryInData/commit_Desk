@@ -285,13 +285,43 @@ function saveState() {
   }
 }
 
+function normalizeStoredState(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return { tasks: [], messages: [] };
+  }
+
+  const tasks = Array.isArray(data.tasks)
+    ? data.tasks.filter(task =>
+        task &&
+        typeof task === 'object' &&
+        !Array.isArray(task) &&
+        typeof task.id === 'string' &&
+        task.id.trim().length > 0 &&
+        typeof task.title === 'string' &&
+        task.title.trim().length > 0
+      )
+    : [];
+
+  const messages = Array.isArray(data.messages)
+    ? data.messages.filter(message =>
+        message &&
+        typeof message === 'object' &&
+        !Array.isArray(message) &&
+        ['user', 'assistant'].includes(message.role) &&
+        (typeof message.text === 'string' || typeof message.html === 'string')
+      )
+    : [];
+
+  return { tasks, messages };
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      const data = JSON.parse(raw);
-      if (data.tasks && data.tasks.length > 0) state.tasks = data.tasks;
-      if (data.messages) state.messages = data.messages;
+      const normalized = normalizeStoredState(JSON.parse(raw));
+      state.tasks = normalized.tasks;
+      state.messages = normalized.messages;
     }
   } catch (e) {
     console.warn('Failed to load state:', e);
