@@ -349,6 +349,18 @@ function setApiKey(key) {
 }
 
 // ─── Date Parsing ────────────────────────────────────────────────
+function isValidCalendarDate(year, month, day) {
+  if (!Number.isInteger(year) || !Number.isInteger(month) || !Number.isInteger(day)) {
+    return false;
+  }
+  if (month < 0 || month > 11 || day < 1 || day > 31) return false;
+
+  const date = new Date(year, month, day);
+  return date.getFullYear() === year &&
+    date.getMonth() === month &&
+    date.getDate() === day;
+}
+
 function parseDateFromText(text) {
   const lower = text.toLowerCase();
   const today = new Date();
@@ -418,8 +430,10 @@ function parseDateFromText(text) {
     const month = monthNames[namedDate[1]];
     const day = parseInt(namedDate[2]);
     const year = namedDate[3] ? parseInt(namedDate[3]) : today.getFullYear();
-    const d = new Date(year, month, day);
-    return { value: fmtISO(d), found: true };
+    if (isValidCalendarDate(year, month, day)) {
+      const d = new Date(year, month, day);
+      return { value: fmtISO(d), found: true };
+    }
   }
 
   // "the Xth" / "the Xst" / "the Xnd" / "the Xrd"
@@ -437,8 +451,10 @@ function parseDateFromText(text) {
     const day = parseInt(slashDate[2]);
     let year = slashDate[3] ? parseInt(slashDate[3]) : today.getFullYear();
     if (year < 100) year += 2000;
-    const d = new Date(year, month, day);
-    if (!isNaN(d.getTime())) return { value: fmtISO(d), found: true };
+    if (isValidCalendarDate(year, month, day)) {
+      const d = new Date(year, month, day);
+      return { value: fmtISO(d), found: true };
+    }
   }
 
   // Default: 7 days from now
